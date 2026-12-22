@@ -1,0 +1,20 @@
+{
+  "name": "claap",
+  "owner": {
+    "name": "Claap",
+    "url": "https://www.claap.io"
+  },
+  "metadata": {
+    "description": "Official Claap plugin: the Claap MCP server for Grok."
+  },
+  "plugins": [
+    {
+      "name": "claap",
+      "source": "./",
+      "description": "Work with your Claap data from your AI assistant: search and read meeting recordings, transcripts, deals, companies, contacts and emails, and update deals, contacts, views, folders and automations. Connects to the hosted Claap MCP server (OAuth).",
+      "version": "1.0.0",
+      "homepage": "https://docs.claap.io/mcp/setup",
+      "category": "productivity"
+    }
+  ]
+}
