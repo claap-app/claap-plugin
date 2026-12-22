@@ -9,6 +9,13 @@
   },
   "version": "1.0.0",
   "websiteUrl": "https://www.claap.io",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/claap-app/claap-plugin/main/assets/icon-400.png",
+      "mimeType": "image/png",
+      "sizes": ["400x400"]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
