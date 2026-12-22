@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "claap",
-  "description": "Work with your Claap data from your AI assistant: search and read meeting recordings, transcripts, deals, companies, contacts and emails, and update deals, contacts, views, folders and automations. Connects to the hosted Claap MCP server (OAuth).",
+  "description": "Work with your Claap data from your AI assistant: search and read meeting recordings, transcripts, deals, companies, contacts and emails, update deals, contacts, views, folders and automations, share recordings and invite users. Connects to the hosted Claap MCP server (OAuth).",
   "version": "1.0.0",
   "author": {
     "name": "Claap",

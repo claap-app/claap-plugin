@@ -3,7 +3,7 @@
   "name": "claap",
   "displayName": "Claap",
   "version": "1.0.0",
-  "description": "Search your Claap calls, deals, contacts and emails, prepare meetings, write follow-ups, and update deals, contacts, folders and automations.",
+  "description": "Search your Claap calls, deals, contacts and emails, prepare meetings, write follow-ups, update deals, contacts, folders and automations, share recordings and invite users.",
   "logo": "assets/logo-padded.png",
   "suggestedPrompts": [
     "Summarize my last call with Acme and list the next steps",
