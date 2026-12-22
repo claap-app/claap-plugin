@@ -10,6 +10,7 @@
   "homepage": "https://docs.claap.io/mcp/setup",
   "repository": "https://github.com/claap-app/claap-plugin",
   "license": "MIT",
+  "privacyPolicyUrl": "https://www.claap.io/legal/privacy-policy",
   "keywords": ["claap", "sales", "meetings", "calls", "transcripts", "crm", "deals", "mcp"],
   "mcpServers": {
     "claap": {
