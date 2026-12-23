@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "claap",
+  "displayName": "Claap",
+  "version": "1.0.0",
+  "description": "Search your Claap calls, deals, contacts and emails, prepare meetings, write follow-ups, update deals, contacts, folders and automations, share recordings and invite users.",
+  "logo": "assets/logo-padded.png",
+  "suggestedPrompts": [
+    "Summarize my last call with Acme and list the next steps",
+    "Prepare a briefing for my meeting with Jane Doe tomorrow",
+    "Which deals in the Negotiation stage had no call in the last 2 weeks?"
+  ],
+  "author": {
+    "name": "Claap",
+    "url": "https://www.claap.io"
+  },
+  "homepage": "https://docs.claap.io/mcp/setup",
+  "repository": "https://github.com/claap-app/claap-plugin",
+  "license": "MIT",
+  "keywords": ["claap", "sales", "meetings", "calls", "transcripts", "crm", "deals", "mcp"]
+}

@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "claap": {
+      "serverUrl": "https://api.claap.io/mcp"
+    }
+  }
+}

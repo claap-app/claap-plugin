@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.claap-app/claap",
+  "description": "Search and read calls, deals, contacts and emails in Claap, and update your workspace.",
+  "title": "Claap",
+  "repository": {
+    "url": "https://github.com/claap-app/claap-plugin",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "websiteUrl": "https://www.claap.io",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/claap-app/claap-plugin/main/assets/icon-400.png",
+      "mimeType": "image/png",
+      "sizes": ["400x400"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.claap.io/mcp"
+    }
+  ]
+}
