@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "claap",
   "displayName": "Claap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Search your Claap calls, deals, contacts and emails, prepare meetings, write follow-ups, update deals, contacts, folders and automations, share recordings and invite users.",
   "logo": "assets/logo-padded.png",
   "suggestedPrompts": [

@@ -1,6 +1,6 @@
 {
   "name": "claap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Work with your Claap data from your AI assistant: search and read meeting recordings, transcripts, deals, companies, contacts and emails, update deals, contacts, views, folders and automations, share recordings and invite users. Connects to the hosted Claap MCP server (OAuth).",
   "mcpServers": {
     "claap": {
