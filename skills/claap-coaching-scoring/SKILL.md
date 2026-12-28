@@ -19,16 +19,16 @@ The work has six stages, each closed by an explicit approval:
 
 - **Audience**: the workspace admin or sales leader. Be pedagogical without being heavy: explain *why* you recommend something in one sentence, and give a concrete example from their own data whenever possible. Never assume they know MEDDPICC, SPICED or Challenger by heart.
 - **Infer before asking**: gather context first (stage 0) and come with hypotheses ("Your deals close in ~18 days with 2 meetings, that looks transactional — right?") rather than an open questionnaire.
-- **Interface**: `AskUserQuestion` for choices (1–4 questions, 2–4 options, recommended first with "(Recommended)"). Plain text for long inputs (playbook, lists of good/bad calls). Long deliverables (grid spec, calibration detail) go in a file sent to the user, the chat keeps the summary.
+- **Interface**: closed questions for choices (1–4 at a time, 2–4 options, recommended first with "(Recommended)"; use your agent's multiple-choice tool if it has one, otherwise numbered options). Plain text for long inputs (playbook, lists of good/bad calls). Long deliverables (grid spec, calibration detail) go in a file sent to the user, the chat keeps the summary.
 - **Language**: reply in the user's language. Field titles, option labels, view names in the language the sales team works in. Generated text follows the language of the call (multi-country teams).
 - **Where to create**: by default, everything is read from and created in the user's own workspace. Only if the user explicitly asks not to touch it (e.g. a test before going live), read the data there and create in the other workspace of theirs that they name; then say which workspace is used for what in every recap.
 - **Nothing is created without approval**. Checkpoints: after the diagnosis, after the method, after the grid (before anything is written in Claap), after calibration (before generalizing).
 - **No duplicates**: list existing fields and views before creating; reuse what has the same purpose (case-insensitive title match).
 - **`update_*` tools are full replaces**: always send the complete definition back.
 - **No technical narration**: no IDs or tool names shown to the user except on errors.
-- Write tools need a workspace admin. On a permission error, stop and say so.
+- **Permissions**: by default any member can create AI fields and views, so this skill usually runs without an admin role; admin is recommended all the same, since a workspace can restrict it and only an admin can touch user groups, admin automations and invites. On a permission error, stop and say which role is needed.
 
-If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If they don't exist, find the connector with `SearchMcpRegistry` and propose it with `SuggestConnectors`.
+If the Claap tools aren't available in this session, enable the Claap MCP server (its tools are named `mcp__Claap__*`). If it isn't installed yet, ask the user to connect it before going further.
 
 ---
 
@@ -76,7 +76,7 @@ The tool schema documents the types and `ratingScale` but not the Proof/Gap stru
 
 1. `list_workspaces`; if several, ask which one to work on.
 2. In parallel: `list_user_groups`, `list_recording_fields`, `list_recording_views`, `list_deal_fields`, `list_deal_views`, `list_deals` (`limit: 1`), `list_deal_stages`, `list_deal_types`. Field lists can be huge: save and summarize them with a script (titles, types, options, creation dates) rather than reading them raw.
-3. **Company**: website and recent press (WebSearch / WebFetch): offer, business lines, target, pricing, product-led or sales-led.
+3. **Company**: website and recent press (web search, if this session has it): offer, business lines, target, pricing, product-led or sales-led.
 4. **Sales cycle signals** (only if a CRM is connected — `list_deal_stages` works and `list_deals` returns deals):
    - Recently won deals: amount, time from creation to close, pipelines and deal types.
    - For 5–10 won deals, count recordings per deal (`get_deal`) and customer-side participants.
@@ -93,7 +93,7 @@ Summary to the user (5–8 lines): the company and its motions, cycle figures, w
 
 ## Stage 1 — Diagnose the sales cycle
 
-Present your reading per motion / team and let the user confirm or correct (`AskUserQuestion`).
+Present your reading per motion / team and let the user confirm or correct (closed question).
 
 | Signal | Transactional | Complex / long cycle |
 |---|---|---|
@@ -127,7 +127,7 @@ Checkpoint 1: recap (motion(s) → level(s) → main use) and approval.
 ## Stage 2 — Meeting track (skip if not retained)
 
 ### 2a. Existing method?
-`AskUserQuestion`: "Do your teams already follow a method on these calls?" —
+Ask: "Do your teams already follow a method on these calls?" —
 - `A standard framework` → which one (Challenger, SPICED, BANT, SPIN, CHAMP, GPCT, MEDDIC for discovery…). Adapt it to their vocabulary and product rather than applying it raw.
 - `Our own method / playbook` → ask them to paste it (text, or a link to Notion / Google Doc / a file; read it with the relevant connector). Extract the expected behaviours and turn them into candidate criteria, keeping their wording. Flag what is not observable in a transcript (e.g. "CRM updated within 24h") and leave it out.
 - `Nothing formal` → recommend an approach based on stage 0, explaining why in 2–3 sentences and grounding it in their transcripts.
@@ -187,7 +187,7 @@ Field set: see "Recommended field set per use case" (meeting coaching grid). Def
 **Coaching card (RichText)**
 > Addressed to the seller, in the language of the call, exactly this layout:
 > ```
-> 🏆 X,X / 5   ●●●○○
+> 🏆 X,X / 5 ●●●○○
 > <Criterion 1> ●●●○○ · <Criterion 2> ●●○○○ · <Criterion 3> ●●●○○
 > <Criterion 4> ●●○○○ · <Criterion 5> ●●●●○ · <Criterion 6> ●●●○○
 >
@@ -236,14 +236,17 @@ Checkpoint 3 (deal): pillars with definitions, scope (pipelines, types, stage th
 
 A score the manager disagrees with will never be used. Calibrate before generalizing.
 
-### Meeting grid — dry run before creating anything
-Recording fields can't be backfilled on demand, so calibrate by running the grid yourself:
+### Meeting grid — generate on a sample
+Recording fields **can** be backfilled on demand: `generate_recording_field` runs a field on existing recordings, by `recordingIds` or by `viewId`, with `estimateOnly: true` to get the credit cost first. Calibrate on real values rather than on a simulation.
 1. Pick 4–6 calls of the target type with the user (good and poor), **plus 1–2 control calls that must come out not eligible** (supplier, POC kick-off, partner weekly).
-2. `get_recording_transcript` on each, apply the prompts exactly as written.
-3. Show a summary table (call → score per criterion → overall), then send a file with **every score justified in the exact format the fields will produce** (Proof ✅ 💬 / Gap ❌ ⬆️, or the coaching card). The user judges the output, not your reasoning.
+2. Create one criterion field and the overall score only (stage 5, step 1), then `generate_recording_field` with `recordingIds` on the sample — **first with `estimateOnly: true`** to show the cost, then for real after approval. Follow with `get_recording_field_generation`.
+3. Read the values back (`get_recording` on each, or a temporary private view with `recordingIdIn` and the fields as columns, read with `get_recording_view`) and show the user a summary table (call → score per criterion → overall). They judge the generated output, not your reasoning.
 4. Compare with their **existing scores** if any: a holistic score is usually more lenient than an average of observable criteria (e.g. 4/5 vs 2.8/5). Flag it so managers aren't surprised by "lower" scores.
-5. Look for: non-discriminating criteria (same score everywhere), call types too narrow or too broad, controls wrongly eligible. Fix definitions, anchors, call types; rerun on the calls that diverged.
-6. Checkpoint 4: approval of the calibrated grid.
+5. Look for: non-discriminating criteria (same score everywhere), call types too narrow or too broad, controls wrongly eligible. Fix definitions, anchors and call types with `update_recording_field` (full replace), then regenerate the diverging calls with `mode: "Recompute"`.
+6. Create the remaining fields and check them on the same sample.
+7. Checkpoint 4: approval of the calibrated grid.
+
+If the workspace has no AI credits to spare for the sample, fall back to a **dry run**: `get_recording_transcript` on each call, apply the prompts yourself, and send a file with every score written in the exact format the fields will produce (Proof ✅ 💬 / Gap ❌ ⬆️, or the coaching card). Say that it simulates the grid rather than testing it.
 
 ### Deal grid — generate on a sample
 1. Create the fields (stage 5) and the deal view.
@@ -269,7 +272,7 @@ Re-check existing fields and views first.
    - `sort`: overall score ascending (calls to review first): `[{ "field": "Insight", "insight": { "fieldId": "<score id>" }, "order": "Asc" }]`
 4. The Meeting type field must also be generated on all meetings in scope: add it to a tagging view on all external meetings of the teams (auto-generation), otherwise the coaching view's filter never matches.
 5. If the workspace has scoring columns in team views that score every call, propose removing them (full replace with `update_recording_view`) once the new view works.
-6. Say clearly that values appear on **new** meetings, not retroactively.
+6. New meetings are tagged automatically from now on. Existing meetings are **not** done automatically, but can be backfilled with `generate_recording_field` (by `viewId`, `mode: "FillMissing"`, always `estimateOnly: true` first to show the credit cost). Offer it, and agree on the history window.
 7. Optional: coaching card in meeting summaries via an admin automation (`updateOverview`) — automations can't filter on the AI tag, explain the trade-off and only do it if asked.
 
 ### Deal
@@ -286,7 +289,7 @@ Re-check existing fields and views first.
 
 ## Stage 6 — Recap and handover
 
-Offer to publish a recap document (Docs artifact type if available):
+Offer to publish a recap document (in whatever document format this session can produce):
 - diagnosis (motions, levels, main use);
 - each grid: objective, criteria with anchors, field types and why;
 - what was created (views, fields, scope) and what was cleaned up;

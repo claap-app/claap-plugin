@@ -18,16 +18,16 @@ Hand off rather than improvise: when the user's needs go beyond the quick start 
 
 ## Ground rules
 
-- **Interface**: ask questions with `AskUserQuestion` (1 to 4 questions per call, 2 to 4 short options, the recommended option first with "(Recommended)"). The user can always answer freely via "Other". For free-form lists (team names, emails), ask in plain text.
+- **Interface**: ask closed questions, 1 to 4 at a time, each with 2 to 4 short options and the recommended one first, marked "(Recommended)". Always let the user answer something else instead. If your agent has a tool for multiple-choice questions, use it; otherwise number the options and ask them to reply with the numbers. For free-form lists (team names, emails), ask in plain text.
 - **Language**: reply in the user's language, including the names of teams, folders, fields and views you propose.
 - **Nothing is written without approval**: at the end of each step, show a short recap (table) of what you're about to create and ask "Shall I create it?". Admin automations apply to the whole team concerned, so never create one based on an assumption.
 - **AI fields approved before views**: for any view (meetings or deals), first approve the list of AI fields to extract (title, format, what the field extracts), then create the fields, then the view. Never build a view on fields the user hasn't seen.
 - **No duplicates**: always list what exists before creating, and reuse a group, folder, AI field or view with the same name (case-insensitive comparison).
 - **Working state**: throughout the session, keep a table `team → userGroupId → folderId → adminAutomationId(s) → members`, plus the id of the "Meeting type" field. You need it in later steps.
 - **No technical narration**: don't mention IDs or tool names to the user, except when there's an error.
-- **Permissions**: write tools (groups, automations, invites) require an admin role. If a creation fails for a permission reason, stop and explain that they need to be a workspace admin.
+- **Permissions**: user groups, admin automations and invites require an **admin** role. AI fields and views can by default be created by any member, though a workspace can restrict it. If a creation fails for a permission reason, stop and explain which role is needed.
 
-If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If they don't exist, look for the Claap connector with `SearchMcpRegistry` and suggest it with `SuggestConnectors`.
+If the Claap tools aren't available in this session, enable the Claap MCP server (its tools are named `mcp__Claap__*`). If it isn't installed yet, ask the user to connect it before going further.
 
 ---
 
@@ -36,13 +36,13 @@ If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If the
 ### 0a. Inventory (silent)
 1. `list_workspaces`. If there are several, ask which one to configure.
 2. In parallel: `list_user_groups`, `list_spaces`, `list_folders`, `list_admin_automations`, `list_users`, `list_invites`, `list_recording_fields`, `list_recording_views`, `list_deal_fields`, `list_deals` (`limit: 1`).
-3. Also check whether Claude has a CRM connector (`ToolSearch` with `+HubSpot`, then `+Salesforce`). Note the result for step 7.
+3. Also check whether this session has a CRM connector (a HubSpot or Salesforce MCP server). Note the result for step 7.
 
 ### 0b. Is a CRM connected to Claap?
 The CRM feeds deals, companies and the linking of meetings to deals: deal views, the "Company" column in meeting views and CRM filling all depend on it. It's best to connect it **before** starting.
 
 - If `list_deals` returns at least one deal: the CRM is connected, continue.
-- Otherwise, `AskUserQuestion`: "Your CRM isn't connected to Claap yet. Connect it now?" —
+- Otherwise, ask: "Your CRM isn't connected to Claap yet. Connect it now?" —
   - `I'll connect it now, then we continue` (Recommended) → explain that it's connected in Claap from the workspace settings, integrations section (HubSpot, Salesforce, Pipedrive…), wait for their confirmation, then rerun `list_deals`.
   - `Continue without a CRM` → warn that the deal view (step 6) will stay empty and step 7 will be skipped until it's connected.
   - `We don't use a CRM` → skip steps 6 and 7.
@@ -56,7 +56,7 @@ Then announce the path in one sentence: teams → folders → automations → me
 
 ## Step 1 — Teams
 
-`AskUserQuestion` (multiSelect): "Which teams will use Claap?"
+Ask (several answers allowed): "Which teams will use Claap?"
 Options: `SDR / BDR`, `Sales (AE)`, `Customer Success`, `Account Management`. (Via "Other": Product, Recruiting, Support, Marketing, Leadership…)
 
 Then confirm the exact names to use (e.g. "Sales", "SDR", "Customer Success").
@@ -76,7 +76,7 @@ Suggest a name per team, for example (reuse an existing folder with the same pur
 | Customer Success | Customer Success | `:star:` |
 | Account Management | Account Management | `:briefcase:` |
 
-Questions (`AskUserQuestion`):
+Questions (closed, options below):
 - "Do these folder names work for you?" — `Yes` / `I want to change them`.
 - "Which sidebar space should they go in?" — options taken from `list_spaces` (4 max). There's no tool to create a space: if the user wants a new one, they create it in the app and you rerun `list_spaces`.
 - "Who can see these folders?" —
@@ -115,7 +115,7 @@ Present it: "For every meeting that doesn't match a team rule: nothing is record
 If automations already existed and must stay above the default rule, offer to reorder them: `update_admin_automation` with **exactly** their current configuration (it's a full replace) and `beforeAdminAutomationId` = id of the default rule. Only after approval.
 
 ### 3c. One rule per team
-For each team, one `AskUserQuestion` call with these questions:
+For each team, one set of closed questions:
 
 1. **Recording** — "Which <X> team meetings should be recorded automatically?"
    `External meetings only` (Recommended for Sales, SDR, CS) / `All meetings (internal + external)` / `None`
@@ -177,7 +177,7 @@ Suggest a list suited to the teams created, for example:
 | Client check-in | bordeaux | (if CS / AM) Follow-up, renewal, upsell with an existing customer |
 | Other | red | Everything else (partnership, recruiting, internal) |
 
-`AskUserQuestion`: "Do these meeting types work for you?" — `Yes` (Recommended) / `I want to add, remove or rename some`. Iterate until approved (7 options max, one color each from blue, green, yellow, purple, red, bordeaux, turquoise).
+Ask: "Do these meeting types work for you?" — `Yes` (Recommended) / `I want to add, remove or rename some`. Iterate until approved (7 options max, one color each from blue, green, yellow, purple, red, bordeaux, turquoise).
 
 ### 4b. Actions
 1. Check `list_recording_fields`; reuse an existing "Meeting type" field.
@@ -217,7 +217,7 @@ Show the table of proposed fields:
 | <Method> – <Criterion> (one per criterion) | Paragraph | What the prospect said about the criterion, with concrete details, or "Not covered" + question to ask |
 | <Method> – Qualification | Select: Qualified / Needs digging / Not qualified | Verdict based on criteria coverage |
 
-`AskUserQuestion`: "Are these the right fields to extract?" — `Yes` (Recommended) / `Add a field` (e.g. next step, competitors mentioned, objections) / `Remove or rename a field`. Iterate until approved.
+Ask: "Are these the right fields to extract?" — `Yes` (Recommended) / `Add a field` (e.g. next step, competitors mentioned, objections) / `Remove or rename a field`. Iterate until approved.
 
 | Method | Criteria |
 |---|---|
@@ -241,7 +241,7 @@ Show the table of proposed fields:
    - With a keyword: a dedicated automation "<Team> – discovery calls" per team, with the same filters and actions as the team rule **plus** a `TextContains` filter on the keyword and `updateOverview: { "sectionIds": [<fieldIds>] }`. Created after the team rule, it goes above it.
    - With the automatic tag: add `updateOverview` to the team rule via `update_admin_automation` (full replace: send the whole configuration back).
 
-Warn that values are generated on new meetings, not retroactively.
+Values are generated on new meetings from now on. Existing meetings are not done automatically, but can be backfilled with `generate_recording_field` (by `viewId`, `mode: "FillMissing"`, always `estimateOnly: true` first to show the credit cost) — offer it and agree on the history window.
 
 ---
 
@@ -274,7 +274,7 @@ If "None", go to step 7.
 | Score <Method> | Score out of 5 or 100 | Deal strength based on established criteria and quality of evidence |
 | <Method> – Missing criteria | List | Criteria not established and the next action for each |
 
-`AskUserQuestion`: "Are these the right fields to extract?" — `Yes` (Recommended) / `Add a field` (e.g. next step, risks, likely close date) / `Remove or rename a field`. Iterate until approved.
+Ask: "Are these the right fields to extract?" — `Yes` (Recommended) / `Add a field` (e.g. next step, risks, likely close date) / `Remove or rename a field`. Iterate until approved.
 
 ### 6c. Actions
 1. Check `list_deal_fields`; reuse what exists.
@@ -302,11 +302,11 @@ This step is a quick mapping of the fields created in steps 5 and 6 (plus a few 
 > **Go further → claap-crm-enrichment** when the user wants to fill many properties, needs meeting-level fields writing to Meeting/Call/Contact records, has picklists with strict values, wants different scopes per pipeline or stage, or wants the output format validated and tested on real records. Its stage 3 also covers the pipeline and stage filter formats, which a deal view silently ignores when they are wrong.
 
 ### 7a. List the properties
-- **If Claude is connected to HubSpot** (seen in step 0a): load the HubSpot tools and fetch the Deal object properties (`search_properties` or `get_properties`, object `deals`). Keep the editable properties relevant to sales (ignore system, calculated or read-only properties). Present them by group, with their label and type.
-- **Otherwise**: ask in plain text which deal properties to fill (internal name of each property), and mention that connecting HubSpot to Claude lets you suggest them automatically.
+- **If a HubSpot connector is available** (seen in step 0a): load the HubSpot tools and fetch the Deal object properties (`search_properties` or `get_properties`, object `deals`). Keep the editable properties relevant to sales (ignore system, calculated or read-only properties). Present them by group, with their label and type.
+- **Otherwise**: ask in plain text which deal properties to fill (internal name of each property), and mention that connecting HubSpot to this agent lets you suggest them automatically.
 
 ### 7b. Choose and map
-1. `AskUserQuestion` (multiSelect, 4 options max per question, several questions if needed): "Which properties should Claap fill?" Highlight the ones matching fields already created (method criteria, score, next step, competitors).
+1. a multiple-choice question (several answers allowed, 4 options max per question, several questions if needed): "Which properties should Claap fill?" Highlight the ones matching fields already created (method criteria, score, next step, competitors).
 2. For each chosen property, propose the mapping:
 
 | CRM property | CRM type | Claap field | New field? | Mode |
@@ -332,7 +332,7 @@ Remind the user that team automations only apply to people attached to a group: 
 
 1. Show the numbered list of current users (`list_users`: name, email, role) and pending invites (`list_invites`).
 2. Ask in plain text for the split, for example: "Sales: 1, 4, 7 — CS: 2, 3", and the emails of people to invite per team.
-3. Ask (`AskUserQuestion`) the role for new invitees: `Member` (Recommended) / `Admin`, and whether to add a message to the invitation.
+3. Ask, as a closed question, the role for new invitees: `Member` (Recommended) / `Admin`, and whether to add a message to the invitation.
 4. Recap, then:
    - existing users → `update_user_group` (`addUserIds`, 50 max per call)
    - new people → `invite_users` (`emails`, `role`, `userGroupIds: [<team>]`, `message`), one call per team

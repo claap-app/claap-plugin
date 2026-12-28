@@ -28,19 +28,19 @@ Understanding these mechanics is what lets you give good advice — explain them
   - `AppendOrUpdateIfEmpty` (default) — **incremental**: never erases what's in the CRM. Text is appended; single values are only written when the CRM property is empty.
   - `AlwaysOverwrite` — **replace**: the latest Claap value replaces the CRM value.
 - **A field only generates when it is a column of a view with auto-generation on** (`AiSection` column with `hasAutogen: true`, `isConfigured: true`). The **view's filters define the scope**: which meetings or deals get the field computed, hence which CRM records get written. "When do we fill this field?" is therefore answered by the view's filters.
-- **Nothing is retroactive**: values are generated for new meetings / new deal activity after the view exists.
+- **New activity is automatic, history is on demand**: values are generated for new meetings / new deal activity once the view exists. Existing records can be backfilled with `generate_recording_field` / `generate_deal_field` (by `viewId` or ids, `mode: "FillMissing"`, `estimateOnly: true` first for the credit cost) — note that backfilling a mapped field also writes those values to the CRM.
 
 ## Ground rules
 
-- **Interface**: `AskUserQuestion` for choices (1–4 questions per call, 2–4 options, recommended first with "(Recommended)"). Plain text for free-form lists.
+- **Interface**: closed questions for choices (1–4 at a time, 2–4 options, recommended first with "(Recommended)"; use your agent's multiple-choice tool if it has one, otherwise numbered options). Plain text for free-form lists.
 - **Language**: answer in the user's language, and propose field titles, view names and prompts in the language the team works in (prompts can stay in English if the user prefers; output values must match the CRM exactly whatever the language).
 - **Nothing is written without approval**: each stage ends with a recap table and "Shall I continue / create it?". Writing to a CRM is visible to the whole sales team and can erase data — never build on an assumption.
 - **No duplicates**: before creating, list existing fields and views and reuse one with the same purpose (case-insensitive title match, or an existing `crmField` on the same property). **Never map two Claap fields to the same CRM property** unless the user explicitly wants it and the scopes cannot overlap — otherwise they overwrite each other.
 - **`update_*_field` is a full replace**: always send title, the full prompt object and `crmField` back, or the mapping is lost.
 - **No technical narration**: don't show IDs or tool names to the user except on errors.
-- Write tools require a workspace admin. On a permission error, stop and say so.
+- **Permissions**: by default any member can create AI fields and views, CRM-mapped ones included, so this skill usually runs without an admin role; admin is recommended all the same, since a workspace can restrict it. On a permission error, stop and say which role is needed.
 
-If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If they don't exist, find the Claap connector with `SearchMcpRegistry` and propose it with `SuggestConnectors`.
+If the Claap tools aren't available in this session, enable the Claap MCP server (its tools are named `mcp__Claap__*`). If it isn't installed yet, ask the user to connect it before going further.
 
 ---
 
@@ -51,7 +51,7 @@ If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If the
 3. Detect the CRM:
    - `list_deals` returns nothing → the CRM isn't connected to Claap. Explain that it's connected from the Claap workspace settings (integrations) and wait; nothing can be mapped before that.
    - `list_deal_stages` succeeds → HubSpot (that tool only supports HubSpot). Otherwise ask: HubSpot, Salesforce or other.
-4. Check whether Claude itself has a connector to that CRM (`ToolSearch` `+HubSpot`, `+Salesforce`). It's what lets you read the property definitions instead of asking the user to type them.
+4. Check whether this session has a connector to that CRM (a HubSpot or Salesforce MCP server). It's what lets you read the property definitions instead of asking the user to type them.
 5. Note every existing field that already has a `crmField` mapping: these properties are already being filled.
 6. Note the existing AI fields **without** a mapping that look like qualification, coaching or scoring fields (method criteria, pillars, score, next step, risks — typically created by claap-workspace-setup or claap-coaching-scoring). They are the first candidates to map in Stage 1.
 
@@ -64,7 +64,7 @@ Summary to the user: CRM connected (which one), number of existing AI fields and
 Goal: an exact list of properties, with internal names, types and allowed values. Guessing a name or a picklist value is the #1 cause of failed syncs.
 
 ### 1a. Does the user already know what to enrich?
-Start with one `AskUserQuestion`: "Do you already know exactly which CRM fields you want Claap to fill?" —
+Start with one closed question: "Do you already know exactly which CRM fields you want Claap to fill?" —
 - `Yes, I know which fields` → path A.
 - `No, suggest relevant fields` (Recommended when the user hesitates or names only a topic) → path B.
 
@@ -82,12 +82,12 @@ Also ask which objects are concerned if unclear (Deal, Company, Contact, Meeting
 |---|---|---|---|---|---|---|---|
 
    Useful themes: deal progress (next step, close date heard, forecast signals), qualification (pain, decision, champion, competitors, budget), end of cycle (won/lost reasons, missing features), account context (stack, team size, use case).
-5. Let the user select: `AskUserQuestion` with `multiSelect` for the 4 strongest picks, and say they can also answer with the row numbers ("1, 4, 7") for any other line.
+5. Let the user select: one multiple-choice question with several answers allowed for the 4 strongest picks, and say they can also answer with the row numbers ("1, 4, 7") for any other line.
 
 ### 1b. Read the definitions from the CRM
 - **HubSpot connector available**: `search_properties` (by keyword) or `get_properties` on the objects concerned (`deals`, `companies`, `contacts`, `meetings`, `calls`). For each candidate keep: label, internal name, type / fieldType, options (label **and** internal value) for enumerations, description. Drop read-only, calculated, system and sync-managed properties — Claap can't write them.
 - **Salesforce connector available**: describe the object (Opportunity → entity `Deal`, Account → `Company`, Contact, Lead, Event, Task) and keep API name, label, type, picklist values, `updateable`.
-- **No connector**: ask the user for the internal/API name, type and allowed values of each field (or a screenshot / export of the property settings). Mention once that connecting the CRM to Claude would let you read them directly.
+- **No connector**: ask the user for the internal/API name, type and allowed values of each field (or a screenshot / export of the property settings). Mention once that connecting the CRM to this agent would let you read them directly.
 
 Flag when **no property exists** for something the user wants (the property must be created in the CRM first; Claap doesn't create CRM properties).
 
@@ -105,7 +105,7 @@ Then, for each field, ask in one line **what it should contain** for the busines
 
 ## Stage 2 — Choose the enrichment method, field by field
 
-For each field, decide **level** and **write mode**. Propose a default using this guide, then confirm with `AskUserQuestion` (group up to 4 fields per call).
+For each field, decide **level** and **write mode**. Propose a default using this guide, then confirm with one closed question per field (group up to 4 at a time).
 
 | Kind of information | Recommended level | Recommended mode | Why |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Recap: | Field | Level | Mode | Reason |, then approval.
 
 ## Stage 3 — Define when the fields are filled
 
-Each set of fields with the same conditions becomes **one scope** — later hosted in an existing CRM-filling view or a new one (decided in Stage 4). Ask (`AskUserQuestion`, multiSelect where relevant):
+Each set of fields with the same conditions becomes **one scope** — later hosted in an existing CRM-filling view or a new one (decided in Stage 4). Ask (closed questions, several answers allowed where relevant):
 
 1. **Which teams?** — options from `list_user_groups` → `userGroupIn` (meeting and deal views).
 2. **Which meeting types?** (meeting-level fields only)
@@ -202,7 +202,7 @@ Why insist on "leave empty": a placeholder like "Not mentioned" would be written
 ### Validate the expected output format (before writing the final prompts)
 The business definition says *what* goes in the field; the team also has to agree on *how it reads* in the CRM. This matters most for text fields, where the AI otherwise picks its own length and style — and reps will read that text every day in the deal record.
 
-For each **text field** (Paragraph, RichText, List), show a concrete example of the rendering, ideally built from a real recent deal or meeting in scope (`list_deals` summary, `get_deal`, a recent recording) so the user judges real content, and ask to validate or adjust (`AskUserQuestion`, one field per question, up to 4 per call):
+For each **text field** (Paragraph, RichText, List), show a concrete example of the rendering, ideally built from a real recent deal or meeting in scope (`list_deals` summary, `get_deal`, a recent recording) so the user judges real content, and ask to validate or adjust (one field per question, up to 4 at a time):
 - **Length and shape**: one line / 1–3 sentences / bullet list (and max characters if the CRM field or layout is narrow).
 - **Style**: full sentences or telegraphic notes; neutral or action-oriented.
 - **Content rules**: include names and roles? dates? the source (call/email + date)? quotes or no quotes?
@@ -218,7 +218,7 @@ Fold the validated format into each prompt's format constraints, then show the f
 ### Existing view or new view?
 Before anything is pushed to Claap, ask where the new fields go. Centralising CRM-filling fields in as few views as possible is the default: one place to check what writes to the CRM, fewer overlapping scopes, easier maintenance.
 1. List the existing views of the right level (`list_deal_views` / `list_recording_views`) and spot the CRM-filling ones: views whose `AiSection` columns are fields with a `crmField` mapping, or named like "CRM filling", "CRM sync". Show each with its scope in plain words (pipelines, stages, status, teams, number of deals/meetings in scope).
-2. `AskUserQuestion`: "Add these fields to an existing CRM-filling view or create a new one?" —
+2. Ask: "Add these fields to an existing CRM-filling view or create a new one?" —
    - `Add to "<existing view>"` (Recommended when its scope matches the scope agreed in Stage 3) — one option per relevant view, 3 max.
    - `Create a new view` — when no existing view has the right scope.
 3. Adding to an existing view means the new fields inherit **its** filters. If its scope differs from the Stage 3 scope, say so explicitly and let the user choose: keep that view's scope, change the view's filters (which also changes the scope of the fields already in it), or create a new view.

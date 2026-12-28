@@ -26,16 +26,16 @@ The work has six stages, each closed by an explicit approval:
 
 ## Ground rules
 
-- **Interface**: `AskUserQuestion` for choices (1–4 questions, 2–4 options, recommended first with "(Recommended)"). Plain text for long inputs (product catalog, aliases, personas).
+- **Interface**: closed questions for choices (1–4 at a time, 2–4 options, recommended first with "(Recommended)"; use your agent's multiple-choice tool if it has one, otherwise numbered options). Plain text for long inputs (product catalog, aliases, personas).
 - **Language**: reply in the user's language. Field titles, option labels and view names in the language the product and marketing teams work in. Verbatims stay in the language of the call.
 - **Nothing is created without approval.** Checkpoints after the taxonomy, after the field set, after calibration, before the backfill.
 - **Credits are spent per field per recording.** Always show the estimate (`estimateOnly: true`) before any generation, and keep the field set lean.
 - **No duplicates**: list existing fields and views first. Reuse a field with the same purpose (e.g. an existing "Competitors mentioned" field) rather than creating a twin.
 - **`update_*` tools are full replaces**: send the complete definition back (title, full prompt object, options).
 - **No technical narration**: no IDs or tool names shown to the user except on errors.
-- Write tools need a workspace admin; generation needs edit rights on the recordings. On a permission error, stop and say so.
+- **Permissions**: by default any member can create AI fields and views, so this skill usually runs without an admin role (admin is recommended all the same, since a workspace can restrict it). Generation only processes recordings the generation author can edit. On a permission error, stop and say which role is needed.
 
-If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If they don't exist, find the connector with `SearchMcpRegistry` and propose it with `SuggestConnectors`.
+If the Claap tools aren't available in this session, enable the Claap MCP server (its tools are named `mcp__Claap__*`). If it isn't installed yet, ask the user to connect it before going further.
 
 ---
 
@@ -44,7 +44,7 @@ If the Claap tools aren't loaded, load them with `ToolSearch` (`+Claap`). If the
 1. `list_workspaces`; if several, ask which one.
 2. In parallel: `list_user_groups`, `list_recording_fields`, `list_recording_views`, `list_deals` (`limit: 1`, to know whether a CRM is connected).
 3. Spot reusable fields: "Meeting type" (and its options), competitor fields, product or feature fields, persona fields, existing VoC-like views.
-4. Read the company website (WebSearch / WebFetch) for the product catalog, product lines, recent launches and target personas. Come to stage 2 with a draft rather than an empty question.
+4. Read the company website (web search, if this session has it) for the product catalog, product lines, recent launches and target personas. Come to stage 2 with a draft rather than an empty question.
 5. Volume check: `get_recordings_chart` on external meetings over the last 3 months (weekly count) — it sizes the backfill cost and tells whether monthly numbers will be meaningful.
 
 Summary to the user (4–6 lines): what exists and can be reused, meeting volume, draft catalog found, the path ahead.
@@ -53,7 +53,7 @@ Summary to the user (4–6 lines): what exists and can be reused, meeting volume
 
 ## Stage 1 — Who reads the report, and what it must answer
 
-`AskUserQuestion` (multiSelect): "Who will use the Voice of the Customer report?" —
+Ask (several answers allowed): "Who will use the Voice of the Customer report?" —
 - `Product team` → feature requests, bugs and friction, reactions per product, launch feedback
 - `Marketing / PMM` → personas, customer vocabulary, objections, competitors, pitch vs official messaging
 - `Leadership` → one-page trends
@@ -172,7 +172,7 @@ Checkpoint 3: send the field spec (titles, types, options, final prompts) as a f
 ## Stage 4 — Scope, views and calibration
 
 ### 4a. Scope
-Agree on which meetings feed the VoC (`AskUserQuestion`, multiSelect where relevant):
+Agree on which meetings feed the VoC (closed questions, several answers allowed where relevant):
 - **Teams**: usually Sales + Customer Success (+ Account Management) → `userGroupIn`.
 - **Meeting types**: from the "Meeting type" field, keep sales and customer calls, exclude internal / partner / supplier / other → `insights: [{ "type": "select", "fieldId": "<Meeting type id>", "selectFilter": { "in": [...] } }]`. If there is no Meeting type field, create it first (Select with exclusion types, plus a tagging view on all external meetings of the teams with auto-generation), or fall back on `title` keywords or `sourceIn`.
 - Always `recordingTypeIn: ["Meeting"]` and `stateIn: ["Ready"]`.
