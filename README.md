@@ -1,5 +1,7 @@
 # Claap plugin
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-claap-app-claap-plugin-c1f622f3/badge.svg)](https://www.tensorblock.co/mcp/servers/github-claap-app-claap-plugin-c1f622f3)
+
 Official Claap plugin for AI assistants and coding agents. It connects your assistant to the hosted Claap MCP server:
 
 ```
